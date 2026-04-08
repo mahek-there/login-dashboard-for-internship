@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAP FinTech AI — Privacy-First Document Processor</title>
+  <meta name="description" content="Enterprise SAP chatbot for TDS/TCS financial document processing with built-in PII masking before any AI API call." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!--  HEADER                                                      -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<header class="app-header">
+  <div class="header-left">
+    <div class="logo-mark">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+        <rect width="28" height="28" rx="7" fill="url(#lg1)"/>
+        <path d="M7 14h6M15 10l6 4-6 4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <defs><linearGradient id="lg1" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#0070f2"/><stop offset="1" stop-color="#00c6ff"/>
+        </linearGradient></defs>
+      </svg>
+    </div>
+    <div>
+      <h1 class="brand-name">SAP FinTech AI</h1>
+      <span class="brand-sub">Privacy-First Document Processor</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="api-badge" class="badge badge-mock">🔵 MOCK API</div>
+    <div class="shield-indicator" title="PII Shield Active">
+      <span class="shield-icon">🔒</span>
+      <span>PII Shield</span>
+      <span class="shield-dot"></span>
+    </div>
+  </div>
+</header>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!--  MAIN LAYOUT                                                 -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<main class="app-layout">
+
+  <!-- ── LEFT: Chat Panel ─────────────────────────────────── -->
+  <section class="panel chat-panel">
+    <div class="panel-header">
+      <span class="panel-icon">💬</span>
+      <h2>SAP Assistant</h2>
+      <button class="icon-btn" id="clear-chat-btn" title="Clear chat">✕</button>
+    </div>
+
+    <div class="chat-messages" id="chat-messages">
+      <div class="msg bot">
+        <div class="msg-avatar bot-avatar">S</div>
+        <div class="msg-bubble">
+          <p>Hello! I'm your <strong>SAP FinTech AI Assistant</strong>.<br/>
+          All queries are automatically <strong>PII-masked</strong> before reaching any external API.</p>
+          <p class="msg-hint">Try pasting a TDS/TCS document or asking an SAP question.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-area">
+      <div class="pii-notice" id="pii-notice" style="display:none">
+        <span>🔒 PII detected and masked before sending</span>
+        <span id="pii-count-badge" class="pii-chip"></span>
+      </div>
+      <div class="input-row">
+        <textarea id="chat-input" rows="2"
+          placeholder="Ask an SAP / TDS / TCS question…"></textarea>
+        <button class="send-btn" id="send-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── CENTER: Upload + Pipeline ────────────────────────── -->
+  <section class="panel center-panel">
+
+    <!-- Upload Card -->
+    <div class="upload-card" id="upload-card">
+      <div class="upload-drop" id="drop-zone">
+        <div class="drop-icon">📄</div>
+        <p class="drop-title">Drop your document here</p>
+        <p class="drop-sub">TXT · PDF · PNG · JPG</p>
+        <label class="upload-btn" for="file-input">Browse Files</label>
+        <input type="file" id="file-input" accept=".txt,.pdf,.png,.jpg,.jpeg,.tiff"
+          style="display:none" />
+      </div>
+      <div class="paste-section">
+        <div class="divider-label">— or paste raw text —</div>
+        <textarea id="doc-input" rows="5"
+          placeholder="Paste document text here (^ delimited SAP format)…"></textarea>
+        <button class="process-btn" id="process-btn">
+          ⚡ Process Document
+        </button>
+      </div>
+    </div>
+
+    <!-- Pipeline Stages -->
+    <div class="pipeline-card">
+      <div class="pipeline-title">
+        <span>🔁 Processing Pipeline</span>
+        <span id="pipeline-status" class="pipeline-status-badge">Idle</span>
+      </div>
+      <div class="stages-grid" id="stages-grid">
+        <div class="stage-chip idle" data-stage="1">
+          <span class="stage-num">1</span>
+          <span class="stage-label">Input Handler</span>
+          <span class="stage-icon">⏳</span>
+        </div>
+        <div class="stage-chip idle" data-stage="2">
+          <span class="stage-num">2</span>
+          <span class="stage-label">PII Masking</span>
+          <span class="stage-icon">⏳</span>
+        </div>
+        <div class="stage-chip idle" data-stage="3">
+          <span class="stage-num">3</span>
+          <span class="stage-label">SAP Parser</span>
+          <span class="stage-icon">⏳</span>
+        </div>
+        <div class="stage-chip idle" data-stage="4">
+          <span class="stage-num">4</span>
+          <span class="stage-label">Intent ML</span>
+          <span class="stage-icon">⏳</span>
+        </div>
+        <div class="stage-chip idle" data-stage="5">
+          <span class="stage-num">5</span>
+          <span class="stage-label">Structuring</span>
+          <span class="stage-icon">⏳</span>
+        </div>
+        <div class="stage-chip idle" data-stage="6">
+          <span class="stage-num">6</span>
+          <span class="stage-label">PII Restore</span>
+          <span class="stage-icon">⏳</span>
+        </div>
+        <div class="stage-chip idle" data-stage="7">
+          <span class="stage-num">7</span>
+          <span class="stage-label">Validation</span>
+          <span class="stage-icon">⏳</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── RIGHT: Results Panel ─────────────────────────────── -->
+  <section class="panel results-panel">
+    <div class="panel-header">
+      <span class="panel-icon">📊</span>
+      <h2>Results</h2>
+      <div id="intent-tag" class="intent-tag" style="display:none"></div>
+    </div>
+
+    <!-- Result Tabs -->
+    <div class="tabs-bar">
+      <button class="tab active" data-tab="original">Original</button>
+      <button class="tab" data-tab="anonymised">Anonymised</button>
+      <button class="tab" data-tab="tables">Parsed Tables</button>
+      <button class="tab" data-tab="json">Final JSON</button>
+    </div>
+
+    <!-- Tab Panes -->
+    <div class="tab-content">
+      <div class="tab-pane active" id="tab-original">
+        <div class="placeholder-msg">Process a document to see results.</div>
+      </div>
+      <div class="tab-pane" id="tab-anonymised">
+        <div class="placeholder-msg">Process a document to see the PII-masked text.</div>
+      </div>
+      <div class="tab-pane" id="tab-tables">
+        <div class="placeholder-msg">Parsed TDS/TCS tables will appear here.</div>
+      </div>
+      <div class="tab-pane" id="tab-json">
+        <div class="placeholder-msg">SAP-ready JSON output will appear here.</div>
+      </div>
+    </div>
+
+    <!-- Validation Bar -->
+    <div class="validation-bar" id="validation-bar" style="display:none">
+      <div id="val-score" class="val-score"></div>
+      <div id="val-errors" class="val-errors"></div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Copy Toast -->
+<div id="copy-toast" class="copy-toast">✅ Copied to clipboard!</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
