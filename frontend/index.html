@@ -1,200 +1,241 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SAP FinTech AI — Privacy-First Document Processor</title>
-  <meta name="description" content="Enterprise SAP chatbot for TDS/TCS financial document processing with built-in PII masking before any AI API call." />
+  <title>SAP FinTech AI — Conversational Intelligent Documents</title>
+  <meta name="description" content="Next-gen SAP TDS/TCS processing with PII masking and multi-model AI logic." />
+  
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Georgia&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
 
-<!-- ════════════════════════════════════════════════════════════ -->
-<!--  HEADER                                                      -->
-<!-- ════════════════════════════════════════════════════════════ -->
-<header class="app-header">
-  <div class="header-left">
-    <div class="logo-mark">
-      <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-        <rect width="28" height="28" rx="7" fill="url(#lg1)"/>
-        <path d="M7 14h6M15 10l6 4-6 4" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        <defs><linearGradient id="lg1" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-          <stop stop-color="#0070f2"/><stop offset="1" stop-color="#00c6ff"/>
-        </linearGradient></defs>
-      </svg>
+<div class="chat-app-container">
+  
+  <!-- ════════════════════════════════════════════════════════════ -->
+  <!--  SIDEBAR: HISTORY & MODELS                                   -->
+  <!-- ════════════════════════════════════════════════════════════ -->
+  <aside class="chat-sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="app-logo">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <rect width="24" height="24" rx="6" fill="var(--brand)"/>
+          <path d="M6 12h6M14 8l4 4-4 4" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="logo-text">SAP AI</span>
+      </div>
+      <button class="new-chat-btn" id="new-chat-btn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>New Chat</span>
+      </button>
     </div>
-    <div>
-      <h1 class="brand-name">SAP FinTech AI</h1>
-      <span class="brand-sub">Privacy-First Document Processor</span>
+
+    <div class="history-container">
+      <div id="history-list" class="history-list">
+        <!-- History grouped by date injected here -->
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="model-select-wrapper">
+        <select id="global-model-select">
+          <option value="mock-sap-pro">Loading models...</option>
+        </select>
+      </div>
+      <div class="footer-actions">
+        <button class="footer-icon-btn" id="settings-btn" title="Settings">⚙️</button>
+        <div class="user-avatar">PK</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ════════════════════════════════════════════════════════════ -->
+  <!--  MAIN CHAT AREA                                              -->
+  <!-- ════════════════════════════════════════════════════════════ -->
+  <main class="main-viewport">
+    
+    <!-- TOP NAVBAR -->
+    <header class="top-nav">
+      <div class="top-nav-left">
+        <button class="sidebar-toggle" id="sidebar-toggle">☰</button>
+        <div class="model-badge" id="current-model-badge">SAP Pro v1.4</div>
+      </div>
+      <div class="top-nav-right">
+        <button id="compare-mode-toggle" class="util-btn" title="Compare Models">⚖️ Compare</button>
+        <button id="theme-toggle" class="util-btn" title="Toggle Theme">🌓</button>
+      </div>
+    </header>
+
+    <!-- CONTENT COLUMN -->
+    <div class="chat-column">
+      
+      <!-- EMPTY STATE / GREETING -->
+      <div class="greeting-view" id="greeting-view">
+        <div class="greeting-wrap">
+          <h2>How can I help you today?</h2>
+          <div class="suggestion-chips">
+            <button class="chip" data-prompt="Analyze this TDS statement for errors">Analyze TDS Statement</button>
+            <button class="chip" data-prompt="Explain TCS section numbering">TCS Section Help</button>
+            <button class="chip" data-prompt="Convert this raw SAP data to JSON">Raw to JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHAT FEED -->
+      <div class="chat-feed" id="chat-messages">
+        <!-- Messages injected here -->
+      </div>
+
+      <!-- COMPARISON VIEW (Overlay/Modal style) -->
+      <div class="comparison-ui" id="comparison-display" style="display:none">
+        <!-- Side-by-side cards -->
+      </div>
+
+    </div>
+
+    <!-- FLOATING INPUT BAR -->
+    <div class="input-anchor">
+      <div class="input-container">
+        <!-- ATTACHMENT PREVIEW -->
+        <div id="attachment-preview" class="attachment-preview" style="display:none">
+          <div class="file-chip">
+            <span id="file-name">document.txt</span>
+            <button id="remove-file-btn">✕</button>
+          </div>
+        </div>
+
+        <!-- MODEL CHIPS (When Compare mode active) -->
+        <div id="compare-selection" class="compare-selection" style="display:none">
+          <!-- Multi-select model chips -->
+        </div>
+
+        <div class="input-wrapper">
+          <label for="file-input" class="attach-btn" title="Attach Document">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.82-2.82l8.49-8.48"></path>
+            </svg>
+            <input type="file" id="file-input" style="display:none" />
+          </label>
+          
+          <textarea id="chat-input" rows="1" placeholder="Ask anything..." autocomplete="off"></textarea>
+          
+          <button id="send-btn" class="send-btn" disabled>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+              <line x1="12" y1="19" x2="12" y2="5"></line>
+              <polyline points="5 12 12 5 19 12"></polyline>
+            </svg>
+          </button>
+        </div>
+        <p class="input-footer">AI models can make mistakes. Verify important info.</p>
+      </div>
+    </div>
+  </main>
+
+</div>
+
+<!-- TOAST NOTIFICATION -->
+<div id="copy-toast" class="toast">Copied to clipboard</div>
+
+<!-- SETTINGS MODAL -->
+<div id="settings-modal" class="modal-overlay" style="display:none">
+  <div class="settings-card">
+    <div class="settings-header">
+      <h3>Settings</h3>
+      <button id="close-settings" class="close-btn">✕</button>
+    </div>
+    
+    <div class="settings-tabs">
+      <button class="s-tab active" data-tab="general">General</button>
+      <button class="s-tab" data-tab="security">Security</button>
+      <button class="s-tab" data-tab="ai">AI Model</button>
+    </div>
+
+    <div class="settings-body">
+      <!-- General Tab -->
+      <div id="s-tab-general" class="s-pane active">
+        <div class="setting-item">
+          <div class="s-info">
+            <span class="s-label">Theme</span>
+            <span class="s-desc">Customize your workspace appearance.</span>
+          </div>
+          <select id="setting-theme" class="s-select">
+            <option value="dark">Dark Mode</option>
+            <option value="light">Light Mode</option>
+            <option value="system">System Default</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <div class="s-info">
+            <span class="s-label">Sidebar Behavior</span>
+            <span class="s-desc">Collapse sidebar automatically on mobile.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setting-collapse" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Security Tab -->
+      <div id="s-tab-security" class="s-pane">
+        <div class="setting-item">
+          <div class="s-info">
+            <span class="s-label">PII Masking Level</span>
+            <span class="s-desc">Stricter masking may affect AI context.</span>
+          </div>
+          <select id="setting-pii" class="s-select">
+            <option value="minimal">Minimal (PAN only)</option>
+            <option value="balanced" selected>Balanced (Standard)</option>
+            <option value="strict">Strict (Mask Everything)</option>
+          </select>
+        </div>
+        <div class="setting-item destructive">
+          <div class="s-info">
+            <span class="s-label">Clear All Data</span>
+            <span class="s-desc">Permanently delete your local chat history.</span>
+          </div>
+          <button id="clear-all-data" class="danger-btn">Delete All</button>
+        </div>
+      </div>
+
+      <!-- AI Tab -->
+      <div id="s-tab-ai" class="s-pane">
+        <div class="setting-item">
+          <div class="s-info">
+            <span class="s-label">AI Temperature</span>
+            <span class="s-desc">Higher values are more creative, lower more precise.</span>
+          </div>
+          <div class="s-control">
+            <input type="range" id="setting-temp" min="0" max="1" step="0.1" value="0.7">
+            <span id="temp-val">0.7</span>
+          </div>
+        </div>
+        <div class="setting-item">
+          <div class="s-info">
+            <span class="s-label">Include Metadata</span>
+            <span class="s-desc">Send document structural info to the AI.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setting-metadata" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-footer">
+      <button id="save-settings" class="save-btn">Save Changes</button>
     </div>
   </div>
-  <div class="header-right">
-    <div id="api-badge" class="badge badge-mock">🔵 MOCK API</div>
-    <div class="shield-indicator" title="PII Shield Active">
-      <span class="shield-icon">🔒</span>
-      <span>PII Shield</span>
-      <span class="shield-dot"></span>
-    </div>
-  </div>
-</header>
-
-<!-- ════════════════════════════════════════════════════════════ -->
-<!--  MAIN LAYOUT                                                 -->
-<!-- ════════════════════════════════════════════════════════════ -->
-<main class="app-layout">
-
-  <!-- ── LEFT: Chat Panel ─────────────────────────────────── -->
-  <section class="panel chat-panel">
-    <div class="panel-header">
-      <span class="panel-icon">💬</span>
-      <h2>SAP Assistant</h2>
-      <button class="icon-btn" id="clear-chat-btn" title="Clear chat">✕</button>
-    </div>
-
-    <div class="chat-messages" id="chat-messages">
-      <div class="msg bot">
-        <div class="msg-avatar bot-avatar">S</div>
-        <div class="msg-bubble">
-          <p>Hello! I'm your <strong>SAP FinTech AI Assistant</strong>.<br/>
-          All queries are automatically <strong>PII-masked</strong> before reaching any external API.</p>
-          <p class="msg-hint">Try pasting a TDS/TCS document or asking an SAP question.</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="chat-input-area">
-      <div class="pii-notice" id="pii-notice" style="display:none">
-        <span>🔒 PII detected and masked before sending</span>
-        <span id="pii-count-badge" class="pii-chip"></span>
-      </div>
-      <div class="input-row">
-        <textarea id="chat-input" rows="2"
-          placeholder="Ask an SAP / TDS / TCS question…"></textarea>
-        <button class="send-btn" id="send-btn">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z"
-              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── CENTER: Upload + Pipeline ────────────────────────── -->
-  <section class="panel center-panel">
-
-    <!-- Upload Card -->
-    <div class="upload-card" id="upload-card">
-      <div class="upload-drop" id="drop-zone">
-        <div class="drop-icon">📄</div>
-        <p class="drop-title">Drop your document here</p>
-        <p class="drop-sub">TXT · PDF · PNG · JPG</p>
-        <label class="upload-btn" for="file-input">Browse Files</label>
-        <input type="file" id="file-input" accept=".txt,.pdf,.png,.jpg,.jpeg,.tiff"
-          style="display:none" />
-      </div>
-      <div class="paste-section">
-        <div class="divider-label">— or paste raw text —</div>
-        <textarea id="doc-input" rows="5"
-          placeholder="Paste document text here (^ delimited SAP format)…"></textarea>
-        <button class="process-btn" id="process-btn">
-          ⚡ Process Document
-        </button>
-      </div>
-    </div>
-
-    <!-- Pipeline Stages -->
-    <div class="pipeline-card">
-      <div class="pipeline-title">
-        <span>🔁 Processing Pipeline</span>
-        <span id="pipeline-status" class="pipeline-status-badge">Idle</span>
-      </div>
-      <div class="stages-grid" id="stages-grid">
-        <div class="stage-chip idle" data-stage="1">
-          <span class="stage-num">1</span>
-          <span class="stage-label">Input Handler</span>
-          <span class="stage-icon">⏳</span>
-        </div>
-        <div class="stage-chip idle" data-stage="2">
-          <span class="stage-num">2</span>
-          <span class="stage-label">PII Masking</span>
-          <span class="stage-icon">⏳</span>
-        </div>
-        <div class="stage-chip idle" data-stage="3">
-          <span class="stage-num">3</span>
-          <span class="stage-label">SAP Parser</span>
-          <span class="stage-icon">⏳</span>
-        </div>
-        <div class="stage-chip idle" data-stage="4">
-          <span class="stage-num">4</span>
-          <span class="stage-label">Intent ML</span>
-          <span class="stage-icon">⏳</span>
-        </div>
-        <div class="stage-chip idle" data-stage="5">
-          <span class="stage-num">5</span>
-          <span class="stage-label">Structuring</span>
-          <span class="stage-icon">⏳</span>
-        </div>
-        <div class="stage-chip idle" data-stage="6">
-          <span class="stage-num">6</span>
-          <span class="stage-label">PII Restore</span>
-          <span class="stage-icon">⏳</span>
-        </div>
-        <div class="stage-chip idle" data-stage="7">
-          <span class="stage-num">7</span>
-          <span class="stage-label">Validation</span>
-          <span class="stage-icon">⏳</span>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── RIGHT: Results Panel ─────────────────────────────── -->
-  <section class="panel results-panel">
-    <div class="panel-header">
-      <span class="panel-icon">📊</span>
-      <h2>Results</h2>
-      <div id="intent-tag" class="intent-tag" style="display:none"></div>
-    </div>
-
-    <!-- Result Tabs -->
-    <div class="tabs-bar">
-      <button class="tab active" data-tab="original">Original</button>
-      <button class="tab" data-tab="anonymised">Anonymised</button>
-      <button class="tab" data-tab="tables">Parsed Tables</button>
-      <button class="tab" data-tab="json">Final JSON</button>
-    </div>
-
-    <!-- Tab Panes -->
-    <div class="tab-content">
-      <div class="tab-pane active" id="tab-original">
-        <div class="placeholder-msg">Process a document to see results.</div>
-      </div>
-      <div class="tab-pane" id="tab-anonymised">
-        <div class="placeholder-msg">Process a document to see the PII-masked text.</div>
-      </div>
-      <div class="tab-pane" id="tab-tables">
-        <div class="placeholder-msg">Parsed TDS/TCS tables will appear here.</div>
-      </div>
-      <div class="tab-pane" id="tab-json">
-        <div class="placeholder-msg">SAP-ready JSON output will appear here.</div>
-      </div>
-    </div>
-
-    <!-- Validation Bar -->
-    <div class="validation-bar" id="validation-bar" style="display:none">
-      <div id="val-score" class="val-score"></div>
-      <div id="val-errors" class="val-errors"></div>
-    </div>
-  </section>
-
-</main>
-
-<!-- Copy Toast -->
-<div id="copy-toast" class="copy-toast">✅ Copied to clipboard!</div>
+</div>
 
 <script src="js/app.js"></script>
 </body>
 </html>
+
+

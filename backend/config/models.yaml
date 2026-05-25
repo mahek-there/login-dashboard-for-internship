@@ -1,0 +1,54 @@
+# Multi-model Configuration for SAP FinTech AI
+
+providers:
+  - id: ollama
+    name: "Ollama (Local)"
+    type: "ollama"
+    base_url: "http://localhost:11434"
+    models:
+      - id: "llama3"
+        name: "Llama 3 (8B)"
+      - id: "mistral"
+        name: "Mistral (7B)"
+      - id: "phi3"
+        name: "Phi-3 Mini"
+
+  - id: openai_compatible
+    name: "Groq / Together / OpenAI"
+    type: "openai"
+    base_url: "https://api.groq.com/openai/v1" # Example default
+    api_key_env: "GROQ_API_KEY"
+    models:
+      - id: "llama-3.1-70b-versatile"
+        name: "Llama 3.1 70B (Groq)"
+      - id: "gpt-4o"
+        name: "GPT-4o (OpenAI)"
+        base_url: "https://api.openai.com/v1"
+        api_key_env: "OPENAI_API_KEY"
+
+  - id: anthropic
+    name: "Anthropic"
+    type: "anthropic"
+    base_url: "https://api.anthropic.com/v1"
+    api_key_env: "ANTHROPIC_API_KEY"
+    models:
+      - id: "claude-3-5-sonnet-20240620"
+        name: "Claude 3.5 Sonnet"
+      - id: "claude-3-opus-20240229"
+        name: "Claude 3 Opus"
+
+  - id: huggingface
+    name: "HuggingFace Inference"
+    type: "hf"
+    base_url: "https://api-inference.huggingface.co/models"
+    api_key_env: "HF_API_KEY"
+    models:
+      - id: "meta-llama/Meta-Llama-3-8B-Instruct"
+        name: "Llama 3 8B (HF)"
+
+  - id: mock
+    name: "Mock AI (Testing)"
+    type: "mock"
+    models:
+      - id: "mock-sap-pro"
+        name: "Mock SAP Pro"

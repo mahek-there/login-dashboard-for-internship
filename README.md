@@ -1,23 +1,29 @@
-# SAP FinTech AI — PII-Safe Document Processing Platform
+# SAP FinTech AI — Platinum Refactor
 
-> Enterprise chatbot for SAP TDS/TCS document processing with **built-in PII masking** before any Gemini API call.
+> Enterprise chatbot for SAP TDS/TCS document processing with **Multi-Model Intelligence** and **Centralized Pattern Management**.
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue)](https://python.org)
 [![Flask](https://img.shields.io/badge/Flask-3.0-green)](https://flask.palletsprojects.com)
-[![React](https://img.shields.io/badge/React-18-61DAFB)](https://react.dev)
-[![Vite](https://img.shields.io/badge/Vite-6-purple)](https://vitejs.dev)
-[![License](https://img.shields.io/badge/License-MIT-amber)](LICENSE)
+[![Modern UI](https://img.shields.io/badge/UI-Modern_Dark-blueviolet)](frontend/index.html)
 
 ---
 
-## 🔒 Privacy-First Architecture
+## 🚀 Refactored Architecture Highlights
 
-```
-Document Input → Local PII Masking → Gemini API (tokens only) → Token Restoration → SAP ABAP JSON
-```
+### 1. Centralized Model Router
+The application now supports multiple AI providers (OpenAI, Anthropic, Ollama, HuggingFace) via a normalized **Model Router**. 
+- **Configuration**: `backend/config/models.yaml`
+- **Side-by-Side Comparison**: Evaluate different models on the same prompt.
 
-**PAN, TAN, names, phone numbers, bank accounts** are replaced with typed placeholders  
-(`[PAN_0001]`, `[TAN_0001]`, `[NAME_0001]`) **before** any external API call.
+### 2. Centralized Pattern Registry
+All PII detection logic, regexes, and spaCy rules are externalized.
+- **Location**: `backend/config/patterns.py`
+- **Dynamic Loading**: Update patterns without touching the core `PIIEngine`.
+
+### 3. Modernized UX
+- **Prompt History Sidebar**: Persisted history grouped by date (Today, Yesterday, etc.).
+- **Masked Document View**: Dedicated transparency view with colored entity highlights and download options.
+- **Unified Pipeline**: Streamlined document processing with a premium loading state and direct results display.
 
 ---
 
@@ -26,76 +32,50 @@ Document Input → Local PII Masking → Gemini API (tokens only) → Token Rest
 ```
 sap-fintech-chatbot/
 ├── backend/                    # Flask Python backend
-│   ├── app.py                  # Flask server (port 5000)
-│   ├── config.py               # ← API KEYS HERE (USE_MOCK_API toggle)
-│   ├── requirements.txt
-│   └── pipeline/
-│       ├── pii_engine.py       # Stage 2: spaCy NER + regex PII masking
-│       ├── sap_parser.py       # Stage 3: ^ delimited TDS/TCS parser
-│       ├── intent_classifier.py# Stage 4: TF-IDF ML classifier
-│       ├── data_structurer.py  # Stage 5: ABAP-ready JSON builder
-│       ├── pii_restorer.py     # Stage 6: placeholder → original
-│       ├── validator.py        # Stage 7: TAN linkage validation
-│       ├── mock_ai.py          # Mock Gemini (USE_MOCK_API=True)
-│       └── real_ai.py          # Real Gemini stub
-├── frontend-react/             # React + Vite + Tailwind frontend
-│   ├── src/
-│   │   ├── App.jsx             # Main layout: sidebar + 6 pages
-│   │   ├── pages/              # Dashboard, Process, Results, JSON, Prompt, SAP
-│   │   ├── components/         # ChatAssistant.jsx
-│   │   └── data/mockData.js    # All mock data + ABAP code
-│   └── package.json
-├── sample_docs/sample_tds.txt  # Sample TDS/TCS document
-├── setup.bat                   # One-click Windows install
-└── run.bat                     # Start Flask backend
+│   ├── config/                 # 📂 CENTRALIZED CONFIG
+│   │   ├── __init__.py         # Global settings & API keys
+│   │   ├── models.yaml         # Model definitions (OpenAI, Ollama, etc.)
+│   │   └── patterns.py         # Regex & spaCy pattern registry
+│   ├── core/
+│   │   └── model_router.py     # Multi-provider normalization layer
+│   ├── app.py                  # API Endpoints
+│   ├── requirements.txt        # pyyaml, spacy, flask, etc.
+│   └── pipeline/               # ⚙️ Processing Logic
+│       ├── pii_engine.py       # PII masking using Pattern Registry
+│       ├── sap_parser.py       # ^ delimited TDS/TCS parser
+│       ├── intent_classifier.py# TF-IDF ML classifier
+│       └── ...
+├── frontend/                   # 🎨 Modern Vanilla JS UI
+│   ├── index.html              # Main App Interface
+│   ├── css/style.css           # Premium Dark Theme
+│   └── js/app.js               # History & Model Logic
+├── sample_docs/                # Sample TDS/TCS documents
+└── .env.example                # Template for API keys
 ```
 
 ---
 
-## 🚀 Quick Start
+## 🔑 Configuration
 
-### 1. Backend (Flask)
-```bash
-cd backend
-pip install -r requirements.txt
-python -m spacy download en_core_web_sm   # optional, for NER
-python app.py
-# → http://localhost:5000
+### Adding a New Model
+Edit `backend/config/models.yaml`:
+```yaml
+- id: my-new-model
+  name: My custom Model
+  provider: openai  # or anthropic, ollama, huggingface
+  model_name: gpt-4
 ```
 
-### 2. Frontend (React)
-```bash
-cd frontend-react
-npm install
-npm run dev
-# → http://localhost:3000
-```
-
----
-
-## 🔑 Switching from Mock → Real Gemini API
-
-Open `backend/config.py`:
+### Adding a New PII Pattern
+Edit `backend/config/patterns.py`:
 ```python
-USE_MOCK_API   = False                    # Change this
-GEMINI_API_KEY = "your-key-here"          # Paste your Gemini key
+Pattern(
+    name="VOUCHER_CODE",
+    pattern=r"VOUCH-[A-Z0-9]{8}",
+    label="VOUCHER",
+    description="Corporate discount vouchers"
+)
 ```
-Get a key: https://makersuite.google.com/app/apikey
-
----
-
-## 🔗 ABAP Integration Points
-
-The generated JSON includes marked integration points:
-
-| Marker | Description |
-|--------|-------------|
-| `<<AP1>>` | Populate `ZTDS_HEADER` from `tds_data.header[]` |
-| `<<AP2>>` | Populate `ZTDS_ITEM` from `tds_data.items[]` |
-| `<<AP3>>` | Call `BAPI_ACC_DOCUMENT_POST` after table population |
-| `<<AP4>>` | Raise `Z_TDS_PROCESSED` event on commit |
-
-RFC Function Module: **`Z_FINTECH_IMPORT_DOCUMENT`**
 
 ---
 
@@ -103,24 +83,25 @@ RFC Function Module: **`Z_FINTECH_IMPORT_DOCUMENT`**
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| `GET`  | `/api/health` | Server health + API mode |
-| `POST` | `/api/chat` | Chat (PII stripped before Gemini) |
-| `POST` | `/api/process` | Full 7-stage pipeline |
+| `GET`  | `/api/models` | List all available AI models |
+| `POST` | `/api/chat` | Chat with specific `model_id` |
+| `POST` | `/api/compare` | Compare multiple models |
+| `POST` | `/api/process` | Full pipeline with chosen model |
 
 ---
 
-## 🏗️ 7-Stage Processing Pipeline
+## 🏗️ Execution
 
-1. **Input Handler** — text / PDF / OCR image
-2. **PII Engine** — spaCy NER + regex (PAN, TAN, GSTIN, Aadhaar, names)
-3. **SAP Parser** — `^` delimited TDS/TCS rule-based parser
-4. **Intent Classifier** — TF-IDF + Logistic Regression
-5. **Data Structurer** — ABAP-ready JSON with integration markers
-6. **PII Restorer** — placeholder → original values
-7. **Validator** — TAN linkage + totals consistency check
+1. **Backend**:
+   ```bash
+   cd backend
+   pip install -r requirements.txt
+   python app.py
+   ```
+2. **Frontend**:
+   Open `frontend/index.html` in any modern browser.
 
 ---
 
 ## 📜 License
-
-MIT — see [LICENSE](LICENSE)
+MIT

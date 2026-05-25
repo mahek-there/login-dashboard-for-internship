@@ -15,18 +15,23 @@ except ImportError:
     _SPACY_AVAILABLE = False
 
 
-class PIIEngine:
+import re
+from typing import Tuple, Dict
+import sys
+import os
 
-    PATTERNS = {
-        "PAN":     r"\b[A-Z]{5}[0-9]{4}[A-Z]\b",
-        "TAN":     r"\b[A-Z]{4}[0-9]{5}[A-Z]\b",
-        "GSTIN":   r"\b[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b",
-        "AADHAAR": r"\b[0-9]{4}\s[0-9]{4}\s[0-9]{4}\b",
-        "INVOICE": r"\b(?:INV|INVOICE|Bill|BL)[-/]?\d{4,12}\b",
-        "PHONE":   r"\b(?:\+91|0)?[6-9]\d{9}\b",
-        "EMAIL":   r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b",
-        "NAME_PREFIX": r"\b(?:Mr\.|Mrs\.|Ms\.|Dr\.|M/s\.?)\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*",
-    }
+# Add parent directory to path to allow importing from config (when running app.py)
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from config.patterns import registry
+
+try:
+    import spacy
+    _SPACY_AVAILABLE = True
+except ImportError:
+    _SPACY_AVAILABLE = False
+
+
+class PIIEngine:
 
     def __init__(self):
         self._nlp = None
@@ -35,7 +40,10 @@ class PIIEngine:
     def _load_spacy(self):
         if _SPACY_AVAILABLE:
             try:
-                self._nlp = spacy.load("en_core_web_sm")
+                # In a real app we'd load model from config
+                import config
+                model_name = getattr(config, "SPACY_MODEL", "en_core_web_sm")
+                self._nlp = spacy.load(model_name)
             except OSError:
                 pass  # Will use regex fallback only
 
@@ -47,13 +55,15 @@ class PIIEngine:
         mapping: Dict[str, str] = {}
         result = text
 
-        # 1. Regex-based (high precision)
-        for entity_type, pattern in self.PATTERNS.items():
-            result, mapping = self._replace_regex(result, pattern, entity_type, counter, mapping)
+        # 1. Regex-based patterns from Registry
+        regex_patterns = registry.get_patterns_by_type("regex")
+        for pdef in regex_patterns:
+            result, mapping = self._replace_regex(result, pdef.pattern, pdef.name, counter, mapping)
 
-        # 2. spaCy NER for PERSON / ORG
+        # 2. spaCy NER (PERSON / ORG etc.) from Registry
         if self._nlp:
-            result, mapping = self._apply_ner(result, counter, mapping)
+            spacy_entities = [p.pattern for p in registry.get_patterns_by_type("spacy")]
+            result, mapping = self._apply_ner(result, spacy_entities, counter, mapping)
 
         return result, mapping
 
@@ -84,13 +94,18 @@ class PIIEngine:
             text = text[: match.start()] + ph + text[match.end() :]
         return text, mapping
 
-    def _apply_ner(self, text, counter, mapping):
+    def _apply_ner(self, text, allowed_labels, counter, mapping):
         doc = self._nlp(text)
+        # Filter by allowed labels from registry
         entities = sorted(
-            [(e.start_char, e.end_char, e.text) for e in doc.ents if e.label_ in ("PERSON", "ORG")],
+            [(e.start_char, e.end_char, e.text, e.label_) 
+             for e in doc.ents if e.label_ in allowed_labels],
             key=lambda x: x[0], reverse=True
         )
-        for start, end, original in entities:
-            ph = self._make_placeholder("NAME", original, counter, mapping)
+        for start, end, original, label in entities:
+            # Normalize label for placeholder (e.g. PERSON -> NAME)
+            placeholder_type = "NAME" if label == "PERSON" else label
+            ph = self._make_placeholder(placeholder_type, original, counter, mapping)
             text = text[:start] + ph + text[end:]
         return text, mapping
+

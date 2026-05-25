@@ -23,18 +23,16 @@ from pipeline.data_structurer  import DataStructurer
 from pipeline.pii_restorer     import PIIRestorer
 from pipeline.validator        import Validator
 
-# ── AI Client selection ────────────────────────────────────────
-if config.USE_MOCK_API:
-    from pipeline.mock_ai import MockAIClient as AIClient
-else:
-    from pipeline.real_ai import RealGeminiClient as AIClient
+from core.model_router import ModelRouter
+
+SETTINGS_FILE = os.path.join(os.path.dirname(__file__), "config", "settings.json")
 
 # ── App init ───────────────────────────────────────────────────
 FRONTEND_DIR = os.path.join(os.path.dirname(__file__), "..", "frontend")
 app = Flask(__name__, static_folder=FRONTEND_DIR, static_url_path="")
 CORS(app)
 
-# ── Pipeline component singletons ─────────────────────────────
+# ── Component singletons ──────────────────────────────────────
 input_handler    = InputHandler()
 pii_engine       = PIIEngine()
 sap_parser       = SAPParser()
@@ -42,11 +40,14 @@ intent_clf       = IntentClassifier()
 data_structurer  = DataStructurer()
 pii_restorer     = PIIRestorer()
 validator        = Validator()
-ai_client        = AIClient()
+
+# Initialize Model Router
+MODELS_CONFIG = os.path.join(os.path.dirname(__file__), "config", "models.yaml")
+model_router     = ModelRouter(MODELS_CONFIG)
 
 print(f"\n{'='*55}")
-print(f"  SAP FinTech Chatbot  |  API mode: {'MOCK' if config.USE_MOCK_API else 'LIVE'}")
-print(f"  To change -> open  backend/config.py")
+print(f"  SAP FinTech Chatbot  |  Multi-Model Router ACTIVE")
+print(f"  Config: backend/config/models.yaml")
 print(f"{'='*55}\n")
 
 
@@ -61,30 +62,70 @@ def index():
 def health():
     return jsonify({
         "status": "healthy",
-        "api_mode": "MOCK" if config.USE_MOCK_API else "LIVE",
-        "config_file": "backend/config.py",
-        "mock_ai_file": "backend/pipeline/mock_ai.py",
-        "real_ai_file": "backend/pipeline/real_ai.py",
+        "router": "active",
+        "models_count": len(model_router.get_available_models())
+    })
+
+@app.route("/api/models")
+def get_models():
+    """Returns list of configured AI models."""
+    return jsonify({
+        "success": True,
+        "models": model_router.get_available_models()
+    })
+
+@app.route("/api/settings", methods=["GET", "POST"])
+def manage_settings():
+    """Load or save user settings."""
+    if request.method == "POST":
+        settings = request.get_json(force=True)
+        try:
+            with open(SETTINGS_FILE, "w") as f:
+                json.dump(settings, f, indent=4)
+            return jsonify({"success": True})
+        except Exception as e:
+            return jsonify({"success": False, "error": str(e)}), 500
+    
+    # GET
+    if os.path.exists(SETTINGS_FILE):
+        try:
+            with open(SETTINGS_FILE, "r") as f:
+                return jsonify(json.load(f))
+        except:
+            pass
+    return jsonify({
+        "theme": "dark",
+        "pii_level": "balanced",
+        "temperature": 0.7,
+        "collect_data": False
     })
 
 
 @app.route("/api/chat", methods=["POST"])
 def chat():
-    """Chat endpoint — PII is always stripped BEFORE the AI call."""
+    """Chat endpoint — supports model selection and PII masking."""
     data = request.get_json(force=True)
     user_msg = data.get("message", "").strip()
+    model_id = data.get("model_id", "mock-sap-pro")
+    
     if not user_msg:
         return jsonify({"success": False, "error": "Empty message"}), 400
 
-    # ── Stage 2 before AI call ────────────────────────────────
+    # 1. PII Masking
     anon_msg, pii_map = pii_engine.mask_pii(user_msg)
     pii_summary       = pii_engine.entity_summary(pii_map)
 
-    # ── AI call (with anonymised text only) ───────────────────
+    # 2. Model Router Call
     try:
-        ai_response = ai_client.chat(anon_msg)
+        sys_prompt = (
+            "You are an enterprise SAP advisor. Answer concisely. "
+            "PII has been masked in the input."
+        )
+        ai_resp = model_router.chat(model_id, anon_msg, sys_prompt)
+        response_text = ai_resp["text"]
+        metadata = ai_resp
     except Exception as e:
-        ai_response = f"AI error: {e}"
+        return jsonify({"success": False, "error": f"Model error: {str(e)}"}), 500
 
     return jsonify({
         "success":           True,
@@ -93,8 +134,44 @@ def chat():
         "pii_detected":      len(pii_map) > 0,
         "pii_count":         len(pii_map),
         "pii_types":         pii_summary,
-        "response":          ai_response,
-        "api_mode":          "MOCK" if config.USE_MOCK_API else "LIVE",
+        "response":          response_text,
+        "metadata":          metadata
+    })
+
+@app.route("/api/compare", methods=["POST"])
+def compare():
+    """Runs a prompt against multiple models in parallel (simulated or sequential for now)."""
+    data = request.get_json(force=True)
+    user_msg = data.get("message", "").strip()
+    model_ids = data.get("model_ids", [])
+    
+    if not user_msg or not model_ids:
+        return jsonify({"success": False, "error": "Missing message or models"}), 400
+
+    anon_msg, pii_map = pii_engine.mask_pii(user_msg)
+    
+    results = []
+    sys_prompt = "You are a professional SAP consultant. Compare the input data and provide advice."
+    
+    for mid in model_ids:
+        try:
+            ai_resp = model_router.chat(mid, anon_msg, sys_prompt)
+            results.append({
+                "model_id": mid,
+                "success": True,
+                **ai_resp
+            })
+        except Exception as e:
+            results.append({
+                "model_id": mid,
+                "success": False,
+                "error": str(e)
+            })
+
+    return jsonify({
+        "success": True,
+        "anonymised_message": anon_msg,
+        "results": results
     })
 
 
@@ -151,17 +228,19 @@ def process_document():
 
         # Stage 6 ─────────────────────────────────────────────
         s6 = stage(6, "PII Restoration")
-        final_json = pii_restorer.restore(structured, pii_map)
+        original_json = pii_restorer.restore(structured, pii_map)
         s6.update({"status": "complete"})
 
         # Stage 7 ─────────────────────────────────────────────
         s7 = stage(7, "Validation")
-        validation = validator.validate(final_json)
+        validation = validator.validate(original_json)
         s7.update({"status": "complete" if validation["valid"] else "warning",
                    "result": validation})
 
         # AI document analysis (anonymised) ───────────────────
-        ai_analysis = ai_client.process_document(anon_text, intent)
+        model_id = request.form.get("model_id") or (body.get("model_id") if 'body' in locals() else "mock-sap-pro")
+        ai_analysis_resp = model_router.chat(model_id, anon_text, f"Intent: {intent}. Analyze this SAP document.")
+        ai_analysis = ai_analysis_resp["text"]
 
         return jsonify({
             "success":        True,
@@ -171,7 +250,8 @@ def process_document():
             "pii_mapping":    pii_map,
             "parsed_data":    parsed,
             "intent":         intent,
-            "final_json":     final_json,
+            "original_json":  original_json,
+            "masked_json":    structured,
             "validation":     validation,
             "ai_analysis":    ai_analysis,
         })

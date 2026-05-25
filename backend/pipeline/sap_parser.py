@@ -12,9 +12,19 @@ Document format:  fields separated by '^'
 
 import re
 from typing import Dict, List, Optional
+import sys
+import os
 
+# Add parent directory to path to allow importing from config
+sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
+from config.patterns import registry
 
 class SAPParser:
+
+    def __init__(self):
+        # Get patterns from registry
+        self.pan_pattern = next((p.pattern for p in registry.get_all() if p.name == "PAN"), r"[A-Z]{5}[0-9]{4}[A-Z]")
+        self.tan_pattern = next((p.pattern for p in registry.get_all() if p.name == "TAN"), r"[A-Z]{4}[0-9]{5}[A-Z]")
 
     def parse(self, text: str) -> Dict:
         lines = text.strip().split("\n")
@@ -38,12 +48,12 @@ class SAPParser:
             if upper.startswith("PART-VII"):
                 break
 
-            # ── HEADER: ^<PAN>  (5 alpha + 4 digit + 1 alpha) ────
-            if re.match(r"[A-Z]{5}[0-9]{4}[A-Z]", content):
+            # ── HEADER: ^<PAN>  (from registry) ────
+            if re.match(self.pan_pattern, content):
                 parts = line.split("^")
                 parts = [p.strip() for p in parts if p.strip()]
                 for p in parts:
-                    if re.fullmatch(r"[A-Z]{5}[0-9]{4}[A-Z]", p):
+                    if re.fullmatch(self.pan_pattern, p):
                         result["header"]["pan"] = p
                     fy = re.search(r"\d{4}-\d{2,4}", p)
                     if fy:
@@ -110,7 +120,7 @@ class SAPParser:
         parts = [p.strip() for p in line.split("^") if p.strip()]
         header: Dict = {"tan": "", total_key: "0", "raw": line}
         for p in parts:
-            if re.fullmatch(r"[A-Z]{4}[0-9]{5}[A-Z]", p):
+            if re.fullmatch(self.tan_pattern, p):
                 header["tan"] = p
             else:
                 m = re.search(r"[\d,]+(?:\.\d+)?", p)
@@ -140,3 +150,4 @@ class SAPParser:
             "header_total":      header.get(total_key, "0") if header else "0",
         }
         return item
+
