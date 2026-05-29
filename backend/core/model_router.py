@@ -102,8 +102,12 @@ class AnthropicProvider(ModelProvider):
 class MockProvider(ModelProvider):
     def chat(self, model_id: str, prompt: str, system_prompt: str) -> Dict[str, Any]:
         time.sleep(0.5)
+        learning_note = ""
+        if "Past user feedback on similar documents:" in system_prompt:
+            feedback_part = system_prompt.split("Past user feedback on similar documents:")[1].strip()
+            learning_note = f"\n\n[Learning Context Active]\nAI Prompt Context updated with past user feedback: \"{feedback_part}\""
         return {
-            "text": f"MOCK RESPONSE for {model_id}: This is a simulated SAP AI advisor response. All PII has been safely masked.",
+            "text": f"MOCK RESPONSE for {model_id}: This is a simulated SAP AI advisor response. All PII has been safely masked.{learning_note}",
             "latency": 0.5,
             "tokens": 42,
             "model": model_id,

@@ -13,33 +13,7 @@ export const ACTIVITY = [
   { id: 'DOC-2844', type: 'Form 26AS',    status: 'Complete', time: '3 hrs ago',  pii: 12 },
 ]
 
-export const SAMPLE_DOCUMENT = `INVOICE / TAX DEDUCTION STATEMENT
-======================================
-Vendor       : BuildCo Infrastructure Pvt. Ltd.
-Vendor PAN   : AABCB1234E
-Contact      : Rajesh Kumar Sharma  (+91-98765-43210)
-Address      : 45-B, Nehru Place, New Delhi – 110019
-
-Invoice No   : INV-2024-07891
-Invoice Date : 15-Nov-2024
-PO Number    : PO-SAP-00234
-Due Date     : 15-Dec-2024
-
-SERVICES RENDERED:
-  Construction services (194C)  ₹ 8,00,000.00
-  Professional fees (194J)      ₹ 1,50,000.00
-  Subtotal                      ₹ 9,50,000.00
-
-TDS DEDUCTIONS:
-  Section 194C  @ 2%            ₹   16,000.00
-  Section 194J  @ 10%           ₹   15,000.00
-  Total TDS                     ₹   31,000.00
-
-Net Payable                     ₹ 9,19,000.00
-
-Deductor TAN : DELB12345G
-Bank A/C No  : 0123456789 (HDFC Bank – Connaught Place)
-GSTIN        : 07AABCB1234E1Z5`
+// SAMPLE_DOCUMENT removed
 
 export const TDS_ROWS = [
   { field: 'Vendor Name',     original: 'BuildCo Infrastructure Pvt. Ltd.', token: '[VENDOR_001]',  type: 'ORG',     conf: 98 },
